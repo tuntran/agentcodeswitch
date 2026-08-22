@@ -117,7 +117,9 @@ body {
   margin-left: auto;
 }
 
-/* Bar list. There are no pie, donut, or line charts in this design system. */
+/* Bar list. Quota draws bars only: the endpoint has no total and no time series,
+   so a chart there would imply a shape the data does not have. Usage has both and
+   does draw a line and a donut -- see the Usage section at the bottom. */
 .bar-row {
   display: grid;
   grid-template-columns: 100px 1fr 52px;
@@ -461,4 +463,530 @@ body {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ── Usage tab ─────────────────────────────────────────────────────────────
+   Charts are allowed here and nowhere else. The ban elsewhere is about the
+   quota endpoint, which has neither a total nor a time series; usage has both. */
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  flex-wrap: nowrap;
+  background: var(--white);
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  /* Any overflow other than visible clips the date popover anchored inside. */
+  position: relative;
+  z-index: 5;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.field__label {
+  font-size: var(--fs-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-400);
+}
+
+.select-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.select {
+  appearance: none;
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink-900);
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-3);
+  min-width: 132px;
+  cursor: pointer;
+}
+
+.select:hover {
+  border-color: var(--teal-500);
+}
+
+.select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ink-500);
+  border-bottom: 1.5px solid var(--ink-500);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* Range presets */
+.range {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-wrap: nowrap;
+}
+
+.range button {
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  font: inherit;
+  font-size: var(--fs-small);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+.range button:hover {
+  border-color: var(--teal-500);
+}
+
+.range button[aria-pressed="true"] {
+  background: var(--teal-800);
+  border-color: var(--teal-800);
+  color: var(--white);
+  font-weight: 600;
+}
+
+.range__wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Plain text, not a control: it reports the active range and nothing more. */
+.range__out {
+  margin-left: var(--sp-3);
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* "Tất cả" is a state, not a date. */
+.range__out--unbounded {
+  font-variant-numeric: normal;
+}
+
+/* Date popover */
+.pop {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  z-index: 50;
+  width: 272px;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--r-md);
+  box-shadow: 0 12px 28px rgba(14, 29, 34, 0.14), 0 2px 6px rgba(14, 29, 34, 0.06);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  /* The native calendar borrows the brand colour instead of system blue. */
+  accent-color: var(--teal-800);
+  animation: pop-in var(--t-fast) var(--ease);
+}
+
+.pop[hidden] {
+  display: none;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Two borders on a rotated square, so the arrow joins the box outline rather
+   than sitting on top of it. */
+.pop::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 22px;
+  width: 10px;
+  height: 10px;
+  background: var(--white);
+  border-left: 1px solid var(--gray-200);
+  border-top: 1px solid var(--gray-200);
+  transform: rotate(45deg);
+  border-radius: 2px 0 0 0;
+}
+
+.pop__title {
+  font-size: var(--fs-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-400);
+  font-weight: 600;
+}
+
+.pop__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.pop__row label {
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+  width: 32px;
+  flex: none;
+}
+
+.pop__row input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-900);
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--r-sm);
+  padding: 7px var(--sp-2);
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.pop__row input:hover { border-color: var(--teal-500); }
+.pop__row input:focus { border-color: var(--teal-700); }
+
+/* WebKit's calendar icon is solid black by default. */
+.pop__row input::-webkit-calendar-picker-indicator {
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.pop__row input:hover::-webkit-calendar-picker-indicator,
+.pop__row input:focus::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+}
+
+.pop__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  border-top: 1px solid var(--gray-100);
+  padding-top: var(--sp-3);
+  margin-top: var(--sp-1);
+}
+
+.pop__note {
+  font-size: var(--fs-caption);
+  color: var(--ink-400);
+}
+
+.pop__foot .btn {
+  padding: 6px var(--sp-4);
+}
+
+/* Token cards */
+.tcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  gap: var(--sp-4);
+}
+
+.tcard {
+  background: var(--white);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border-top: 3px solid var(--teal-600);
+}
+
+.tcard__label {
+  font-size: var(--fs-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-400);
+}
+
+.tcard__value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tcard__sub {
+  font-size: var(--fs-caption);
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cost sits under the token count it belongs to, muted. */
+.tcard__cost {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.tcard__meter {
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--gray-50);
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.tcard__meter i {
+  display: block;
+  height: 100%;
+  background: var(--teal-500);
+}
+
+.tcard--total { border-top-color: var(--teal-900); }
+.tcard--io { border-top-color: var(--teal-800); }
+
+/* Grey top edge because cache read is not part of the total above it. */
+.tcard--aside { border-top-color: var(--gray-200); }
+.tcard--aside .tcard__value {
+  color: var(--ink-500);
+  font-size: var(--fs-h2);
+}
+
+/* Charts */
+.split {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  gap: var(--sp-4);
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: 1fr; }
+}
+
+.split > .card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* Centres the donut in the spare height and drops the legend to the floor, so
+   the two cards end up the same height without stretching the artwork. */
+.donut-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-4);
+}
+
+.donut-body > svg {
+  max-width: 184px;
+  margin: 0 auto;
+}
+
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.chart-head h3 {
+  margin: 0;
+  font-size: var(--fs-h3);
+  font-weight: 600;
+}
+
+.chart-head .hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-500);
+  flex-basis: 100%;
+}
+
+.card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ax { font-size: 10px; fill: var(--ink-400); }
+.gl { stroke: var(--gray-100); stroke-width: 1; }
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+}
+
+.legend div {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.legend b {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono-sm);
+  font-weight: 400;
+  color: var(--ink-700);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.legend em {
+  flex: none;
+  margin-left: var(--sp-2);
+  font-style: normal;
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Project list */
+.phead,
+.prow {
+  display: grid;
+  grid-template-columns: 1fr 76px 108px 92px;
+  gap: var(--sp-3);
+}
+
+.phead {
+  padding: 0 var(--sp-2) var(--sp-2);
+  font-size: var(--fs-caption);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-400);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.phead span:not(:first-child) { text-align: right; }
+
+.prow {
+  align-items: center;
+  padding: var(--sp-3) var(--sp-2);
+  border-bottom: 1px solid var(--gray-50);
+  border-radius: var(--r-sm);
+}
+
+.prow:hover { background: var(--gray-50); }
+.prow:last-child { border-bottom: 0; }
+
+.pname {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.pname b {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdim { color: var(--ink-400); }
+
+/* Folding is never silent: the chip says how many paths went into the row. */
+.foldchip {
+  font-size: var(--fs-caption);
+  color: var(--teal-800);
+  background: var(--teal-100);
+  padding: 1px 6px;
+  border-radius: var(--r-full);
+  flex: none;
+  cursor: help;
+}
+
+.pnum,
+.pcost {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-dense);
+}
+
+.pcost { font-weight: 600; }
+
+.pbar {
+  height: 5px;
+  border-radius: var(--r-full);
+  background: var(--gray-50);
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.pbar i {
+  display: block;
+  height: 100%;
+  background: var(--teal-600);
+}
+
+.scanbar {
+  height: 3px;
+  border-radius: var(--r-full);
+  background: var(--gray-100);
+  overflow: hidden;
+}
+
+.scanbar i {
+  display: block;
+  height: 100%;
+  width: 38%;
+  background: var(--teal-600);
+  border-radius: var(--r-full);
+  animation: scan-sweep 1.4s var(--ease) infinite;
+}
+
+@keyframes scan-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(365%); }
+}
+
+/* Tooltip. WKWebView draws no native one for `title`, so the app draws its own.
+   Fixed rather than absolute: it follows the cursor in viewport coordinates. */
+.tip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  max-width: 320px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--ink-900);
+  color: var(--white);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  box-shadow: var(--shadow-md);
+  overflow-wrap: anywhere;
+}
+
+.tip[hidden] {
+  display: none;
 }

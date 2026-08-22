@@ -15,11 +15,18 @@ frontend/wailsjs/
 
 # Local tooling state, not project source
 .agentkit/
+.claude/
 
 # Working notes: plans, phase files, and agent reports stay on the authoring
 # machine. They record intermediate reasoning, not the shipped contract, and
 # docs/ is the durable surface.
 plans/
+
+# docs/ is that durable surface and ships with the repo. A global excludesFile
+# that drops locally generated docs would otherwise silently skip new files
+# under it -- including the README screenshots, which would then render broken
+# on GitHub while looking fine on the authoring machine.
+!docs/
 
 # OS
 .DS_Store

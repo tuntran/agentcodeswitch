@@ -12,6 +12,8 @@ import type {
   ProfileView,
   PurgeView,
   QuotaView,
+  SourceView,
+  UsageReport,
 } from "./types";
 
 /** Emitted per profile by the background refresh loop. */
@@ -74,3 +76,20 @@ export const removeProfile = (
 
 export const runDoctor = (deep: boolean): Promise<DoctorView> =>
   App.RunDoctor(deep) as Promise<DoctorView>;
+
+export const listUsageSources = (): Promise<SourceView[]> =>
+  App.ListUsageSources() as Promise<SourceView[]>;
+
+/**
+ * Scans one source and returns every bucket.
+ *
+ * The date window is applied in the view, not here: the report carries per-day
+ * buckets, and rescanning ~900 files on every range click would spend two seconds
+ * answering a question already on screen. `raw` does change the scan.
+ */
+export const getUsage = (
+  source: string,
+  raw: boolean,
+  force: boolean,
+): Promise<UsageReport> =>
+  App.GetUsage(source, raw, force) as Promise<UsageReport>;

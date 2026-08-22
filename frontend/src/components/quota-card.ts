@@ -1,3 +1,4 @@
+import { setTip } from "./tooltip";
 import type { QuotaState, QuotaView, WindowView } from "../types";
 
 /** One of the four states that carry no numbers. */
@@ -92,7 +93,7 @@ export function renderQuotaCard(
     const age = chip(label, "neutral");
     // The age is rendered once and goes out of date until the next event, so keep
     // the exact moment reachable on hover.
-    age.title = formatTime(quota.fetchedAt);
+    setTip(age, formatTime(quota.fetchedAt));
     header.append(age, refreshButton(quota.name, handlers));
   }
   card.append(header);
@@ -246,7 +247,7 @@ function windowRow(label: string, window: WindowView | null): HTMLElement {
     const absent = document.createElement("span");
     absent.className = "absent";
     absent.textContent = "—";
-    absent.title = "not measured";
+    setTip(absent, "not measured");
     row.append(absent);
     return row;
   }

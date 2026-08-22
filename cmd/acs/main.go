@@ -46,7 +46,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		usage(os.Stdout)
+		printHelp(os.Stdout)
 		return nil
 	}
 	switch args[0] {
@@ -54,7 +54,7 @@ func run(args []string) error {
 		fmt.Println("acs " + version.Current)
 		return nil
 	case "help", "--help", "-h":
-		usage(os.Stdout)
+		printHelp(os.Stdout)
 		return nil
 	case "ls":
 		return cmdLs(args[1:])
@@ -68,6 +68,8 @@ func run(args []string) error {
 		return cmdRm(args[1:])
 	case "quota":
 		return cmdQuota(args[1:])
+	case "usage":
+		return cmdUsage(args[1:])
 	case "doctor":
 		return cmdDoctor(args[1:])
 	case "ui":
@@ -154,7 +156,7 @@ func cmdExec(args []string) error {
 	return wrap.Exec(p.Literal, p.ModelID(), rest)
 }
 
-func usage(w io.Writer) {
+func printHelp(w io.Writer) {
 	_, _ = fmt.Fprint(w, `acs `+version.Current+` -- switch between isolated Claude Code accounts
 
   acs <profile> [claude args...]   launch claude for a profile
@@ -163,6 +165,7 @@ func usage(w io.Writer) {
   acs link <name> [--replace]      share skills/agents/hooks with ~/.claude
   acs ls [--json]                  list profiles with cached quota
   acs quota [--json] [--force]     fetch live quota
+  acs usage [source] [--json]      token use and API-equivalent cost
   acs doctor [--deep] [--json]     self-check; --deep reads secrets
   acs rm <name> [--purge]          remove a profile; --purge deletes history
   acs ui                           launch the desktop app

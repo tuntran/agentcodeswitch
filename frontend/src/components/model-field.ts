@@ -9,6 +9,8 @@
 // The "[1m]" suffix is a checkbox rather than part of the text, so turning it off
 // gives the plain name back instead of leaving a half-edited id behind.
 
+import { setTip } from "./tooltip";
+
 const SAVED_FEEDBACK_MS = 1200;
 
 /**
@@ -105,10 +107,12 @@ export function renderModelField(props: ModelFieldProps): HTMLElement {
     const value = input.value.trim();
     input.disabled = busy;
     toggle.disabled = busy || value === "";
-    toggleLabel.title =
+    setTip(
+      toggleLabel,
       value === ""
         ? "Applies once this profile names a model."
-        : `Runs ${value}${CONTEXT_SUFFIX} for a 1M-token context window.`;
+        : `Runs ${value}${CONTEXT_SUFFIX} for a 1M-token context window.`,
+    );
   };
   sync();
   input.addEventListener("input", sync);

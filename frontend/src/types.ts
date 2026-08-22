@@ -96,3 +96,71 @@ export interface PurgeView {
   oldest: string;
   newest: string;
 }
+
+/** One entry in the Usage source dropdown. Mirrors SourceView in usageapp.go. */
+export interface SourceView {
+  name: string;
+  /** True for ~/.claude, which acs reads but does not own. */
+  foreign: boolean;
+  exists: boolean;
+}
+
+/**
+ * One aggregation bucket. Mirrors usage.Stats.
+ *
+ * cacheRead is deliberately not part of any total: it runs an order of magnitude
+ * above every other count and folding it in would swamp the figure.
+ */
+export interface UsageStats {
+  inputTokens: number;
+  outputTokens: number;
+  cacheWrite: number;
+  cacheRead: number;
+  requests: number;
+  unpricedRequests: number;
+  unpricedTokens: number;
+}
+
+/**
+ * `cost` is null whenever acs refused to guess a price -- an unknown model, an
+ * unknown service tier, an unmodelled cache tier. Rendering null as $0.00 would
+ * report free usage that was not free, which is the same lie the nullable quota
+ * windows exist to prevent.
+ */
+export interface UsageModelStat extends UsageStats {
+  model: string;
+  cost: number | null;
+}
+
+export interface UsageProjectStat extends UsageStats {
+  project: string;
+  /** How many distinct cwd values merged into this row. 1 means nothing merged. */
+  foldedFrom: number;
+  cost: number | null;
+  models: UsageModelStat[];
+}
+
+export interface UsageDateStat extends UsageStats {
+  /** UTC calendar day, YYYY-MM-DD. */
+  date: string;
+  cost: number | null;
+}
+
+export interface UsageReport {
+  schemaVersion: number;
+  source: string;
+  generatedAt: string;
+  window: { since?: string; until?: string };
+  raw: boolean;
+  summary: UsageStats;
+  cost: number | null;
+  /** Models whose cost acs refused to guess. */
+  unpricedModels: string[];
+  byDate: UsageDateStat[];
+  byProject: UsageProjectStat[];
+  byModel: UsageModelStat[];
+  filesScanned: number;
+  recordsKept: number;
+  skippedLines: number;
+  advisorIterations: number;
+}
