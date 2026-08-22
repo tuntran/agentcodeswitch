@@ -41,8 +41,12 @@ type Profile struct {
 // "report" stays on the list even though v1 has no such command. Drop it and
 // somebody creates a profile named report; adding `acs report` later then breaks
 // the grammar with no fix that does not take their profile away.
+// "default" is not a subcommand: it is the name `acs usage` gives the ~/.claude
+// source. Without it here, `acs add default` is legal and produces two different
+// things with one name -- in the source dropdown and in the CLI argument both.
 var reserved = []string{
-	"add", "login", "link", "ls", "rm", "report", "quota", "ui", "doctor", "help", "version",
+	"add", "login", "link", "ls", "rm", "report", "quota", "usage", "ui",
+	"doctor", "help", "version", "default",
 }
 
 // Reserved returns the names a profile may not use.

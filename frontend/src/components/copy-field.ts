@@ -6,6 +6,8 @@
 // Only ever used for values that belong in a bug report -- configDirLiteral, orgId,
 // the Keychain hash. Never a token.
 
+import { setTip } from "./tooltip";
+
 const COPIED_FEEDBACK_MS = 1200;
 
 export interface CopyFieldOptions {
@@ -34,7 +36,7 @@ export function renderCopyField(
   text.className = "copy-field__value";
   text.textContent = value;
   // The full value stays reachable even when CSS truncates the display.
-  text.title = value;
+  setTip(text, value);
   wrapper.append(text);
 
   const button = document.createElement("button");

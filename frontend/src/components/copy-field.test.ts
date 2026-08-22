@@ -3,14 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { renderCopyField } from "./copy-field";
 
 describe("renderCopyField", () => {
-  it("shows the value and keeps the full string in the title", () => {
+  it("shows the value and keeps the full string reachable on hover", () => {
     const value = "/Users/tuntran/.acs/profiles/per";
     const field = renderCopyField(value);
 
     const code = field.querySelector("code");
     expect(code?.textContent).toBe(value);
     // CSS truncates the display, so the full path has to stay reachable.
-    expect(code?.title).toBe(value);
+    // data-tip, not title: WKWebView renders no native tooltip.
+    expect(code?.getAttribute("data-tip")).toBe(value);
   });
 
   it("copies the value and confirms it", async () => {

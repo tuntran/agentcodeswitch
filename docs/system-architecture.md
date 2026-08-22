@@ -5,9 +5,9 @@
 Two binaries, one Go module, one business layer.
 
 ```
-frontend/  ──(Wails bindings)──►  app.go  ──┐
-                                            ├──►  internal/{config,profile,wrap,login,quota,doctor}
-                          cmd/acs/main.go ──┘
+frontend/  ──(Wails bindings)──►  app.go, usageapp.go  ──┐
+                                                         ├──►  internal/{config,profile,
+                                       cmd/acs/main.go ──┘        wrap,login,quota,usage,doctor}
 ```
 
 `internal/` is pure Go with zero UI dependency, enforced by
@@ -24,6 +24,52 @@ quota than `acs quota`, that is a bug, not a UI feature.
 to the containing `.go` file and forbids `..`, so the Wails entry must sit at the
 repo root with `frontend/` as its sibling. `cmd/acs-ui/main.go` cannot embed
 `frontend/dist`. The CLI lives under `cmd/acs/` and builds without Node.
+
+## Two measurements, two sources of truth
+
+`internal/quota` asks Anthropic how much of a window an account has burnt.
+`internal/usage` reads what Claude Code already wrote to disk. They answer
+different questions and share no code, but they share one rule: **a number acs
+does not know must never render as zero.** In quota that is a nil `Window`; in
+usage it is a nil cost. Both survive to the UI as `null` and draw an em dash.
+
+### Where usage data lives, and who owns it
+
+`CLAUDE_CONFIG_DIR` moves the whole config directory, so each profile's
+transcripts sit under its own `projects/`. `shared.go` lists `projects` in
+`perProfileAssets`, which is what makes "usage per profile" the natural shape
+rather than something acs has to reconstruct.
+
+One source is not a profile: `default` is `~/.claude`, which belongs to Claude
+Code. `internal/usage` opens files there for reading and nothing else. `default`
+is in `profile.reserved` so a profile cannot take the name.
+
+### Three properties the numbers depend on
+
+Each was wrong in an earlier draft and each is locked by a test:
+
+```
+dedupe key      (message.id, requestId), keep the LAST write
+                streaming repeats a response; a forked session copies its
+                parent's history. Raw lines overstate input ~2.5x, unevenly.
+
+total order     (timestamp, file path, line number)
+                duplicates spanning two files can carry identical timestamps and
+                different cwd values, so without a tiebreak a record's project
+                depends on directory iteration order.
+
+cost per record computed before aggregation
+                the rate depends on speed, service_tier and inference_geo, and
+                none of those survive the date x project x model key.
+```
+
+### No cache on disk
+
+An earlier design cached per file. It was cut: a cache keyed by file cannot
+subtract duplicates that span two files, and the speed it bought does not exist —
+a cold scan of ~940MB takes about two seconds because lines are prefiltered on a
+substring before the JSON decoder sees them. The desktop app keeps the last report
+in memory for the life of the window; the CLI scans every time.
 
 ## Credential isolation
 

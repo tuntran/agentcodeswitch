@@ -37,12 +37,19 @@ type App struct {
 	// promised to arrive on one goroutine.
 	mu          sync.Mutex
 	stopRefresh context.CancelFunc
+
+	// usage holds scanned reports for the life of the window; see usageapp.go.
+	usage *usageCache
 }
 
 // NewApp builds the binding layer.
 func NewApp() *App {
 	store := profile.DefaultCredStore()
-	return &App{store: store, quota: quota.NewReader(store, version.Current)}
+	return &App{
+		store: store,
+		quota: quota.NewReader(store, version.Current),
+		usage: newUsageCache(),
+	}
 }
 
 func (a *App) startup(ctx context.Context) { a.ctx = ctx }
