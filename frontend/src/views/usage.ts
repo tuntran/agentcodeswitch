@@ -14,6 +14,13 @@ import {
   renderModelDonut,
   SERIES,
 } from "../components/usage-charts";
+import {
+  activeDays,
+  buildCells,
+  renderHeatmapLegend,
+  renderTokenHeatmap,
+  WEEKS,
+} from "../components/usage-heatmap";
 import { setTip } from "../components/tooltip";
 import { getUsage, listUsageSources } from "../bindings";
 import type {
@@ -196,6 +203,9 @@ function paint(body: HTMLElement, pending?: string, err?: unknown): void {
           : "Thử một khoảng rộng hơn.",
       }),
     );
+    // The heatmap does not follow the range, so an empty range is exactly when it
+    // earns its place: it shows where the data the user just missed actually is.
+    if (report.byDate.length > 0) body.append(heatmapCard(report.byDate, range));
     return;
   }
 
@@ -204,6 +214,7 @@ function paint(body: HTMLElement, pending?: string, err?: unknown): void {
   body.append(tokenCards(totals, cost));
   const banner = unpricedBanner(totals, report.unpricedModels);
   if (banner) body.append(banner);
+  body.append(heatmapCard(report.byDate, range));
   body.append(charts(days));
   body.append(projectCard(range));
 }
@@ -323,6 +334,39 @@ function unpricedBanner(s: UsageStats, models: string[]): HTMLElement | null {
     `chạy trên model không có bảng giá: ${models.join(", ")}. ` +
     "Token vẫn được đếm; cost của chúng không được đoán."));
   return b;
+}
+
+/**
+ * The calendar year of daily spend.
+ *
+ * Always the last 53 weeks, whatever the range picker says: a heatmap narrowed
+ * to "7 ngày" is seven squares, and the shape of a year is the only thing this
+ * card is for. The note below it carries the difference the colours cannot.
+ */
+function heatmapCard(all: UsageReport["byDate"], range: Range): HTMLElement {
+  const c = el("article", "card");
+  const cells = buildCells(all, todayUTC());
+
+  const head = el("div", "chart-head");
+  head.append(text("h3", "", "Token theo ngày"));
+  head.append(text("span", "chart-head__meta",
+    `${WEEKS} tuần · ${activeDays(cells)} ngày có phiên`));
+  head.append(renderHeatmapLegend());
+  head.append(text("p", "hint",
+    "Token tính phí. Màu chia theo ngũ phân vị của những ngày có token."));
+  c.append(head, renderTokenHeatmap(cells));
+
+  const note = el("p", "note");
+  note.append(document.createTextNode("Ô viền nhạt nghĩa là "));
+  note.append(text("b", "", "không có phiên nào chạy ngày đó"));
+  note.append(document.createTextNode(
+    " — khác với ô viền đậm: có chạy phiên, nhưng không tốn token tính phí. " +
+    "Rê chuột lên một ô để xem tổng chính xác."));
+  c.append(note);
+  if (range.since || range.until) {
+    c.append(text("p", "note", "Heatmap tính trên toàn bộ nguồn, không theo khoảng đã chọn."));
+  }
+  return c;
 }
 
 function charts(days: UsageReport["byDate"]): HTMLElement {

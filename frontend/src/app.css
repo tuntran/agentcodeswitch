@@ -823,6 +823,29 @@ body {
   flex-basis: 100%;
 }
 
+.chart-head__meta {
+  font-size: var(--fs-small);
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendar heatmap */
+.hm-legend {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-caption);
+  color: var(--ink-400);
+}
+
+.hm-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
 .card svg {
   display: block;
   width: 100%;

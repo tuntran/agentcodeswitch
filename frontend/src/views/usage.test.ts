@@ -130,3 +130,35 @@ describe("refresh", () => {
     await vi.waitFor(() => expect(getUsage).toHaveBeenLastCalledWith("com", false, true));
   });
 });
+
+describe("empty range", () => {
+  // The heatmap deliberately ignores the range picker, so the one moment it is
+  // most useful is when the picker found nothing: it shows where the data is.
+  it("still draws the heatmap when the selected window is empty", async () => {
+    const old = new Date(Date.now() - 200 * 86_400_000).toISOString().slice(0, 10);
+    const zero = {
+      inputTokens: 0, outputTokens: 0, cacheWrite: 0, cacheRead: 0,
+      requests: 0, unpricedRequests: 0, unpricedTokens: 0,
+    };
+    vi.mocked(listUsageSources).mockResolvedValue([
+      { name: "com", foreign: false, exists: true },
+    ]);
+    vi.mocked(getUsage).mockResolvedValue({
+      schemaVersion: 1, source: "com", generatedAt: "", window: {}, raw: false,
+      summary: { ...zero, inputTokens: 900, requests: 3 },
+      cost: 1, unpricedModels: [],
+      byDate: [{ ...zero, date: old, inputTokens: 900, requests: 3, cost: 1 }],
+      byProject: [], byModel: [],
+      filesScanned: 1, recordsKept: 3, skippedLines: 0, advisorIterations: 0,
+    });
+
+    const container = document.createElement("div");
+    document.body.replaceChildren(container);
+    renderUsage(container, "com");
+
+    await vi.waitFor(() => {
+      expect(container.querySelector(".empty-state")).not.toBeNull();
+      expect(container.querySelector(".hm-legend")).not.toBeNull();
+    });
+  });
+});
