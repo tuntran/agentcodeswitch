@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { costNode } from "./usage";
+import { describe, expect, it, vi } from "vitest";
+
+// Same reason as accounts.test.ts: the view reaches Wails through src/bindings.ts
+// and nothing else, so stubbing that module keeps the generated bindings out.
+vi.mock("../bindings", () => ({
+  getUsage: vi.fn(),
+  listUsageSources: vi.fn(),
+}));
+
+import { getUsage, listUsageSources } from "../bindings";
+import { costNode, renderUsage } from "./usage";
 import { donutSlices, formatTokens, formatUSD } from "../components/usage-charts";
 import type { UsageModelStat } from "../types";
 
@@ -77,5 +86,47 @@ describe("formatting", () => {
 
   it("groups thousands in money", () => {
     expect(formatUSD(2555.2249)).toBe("$2,555.22");
+  });
+});
+
+describe("refresh", () => {
+  it("asks for a fresh scan instead of the cached report", async () => {
+    vi.mocked(listUsageSources).mockResolvedValue([
+      { name: "com", foreign: false, exists: true },
+    ]);
+    vi.mocked(getUsage).mockResolvedValue({
+      schemaVersion: 1,
+      source: "com",
+      generatedAt: "2026-08-27T09:00:00Z",
+      window: {},
+      raw: false,
+      summary: {
+        inputTokens: 0, outputTokens: 0, cacheWrite: 0, cacheRead: 0,
+        requests: 0, unpricedRequests: 0, unpricedTokens: 0,
+      },
+      cost: 0,
+      unpricedModels: [],
+      byDate: [],
+      byProject: [],
+      byModel: [],
+      filesScanned: 0,
+      recordsKept: 0,
+      skippedLines: 0,
+      advisorIterations: 0,
+    });
+
+    const container = document.createElement("div");
+    document.body.replaceChildren(container);
+    renderUsage(container, "com");
+    const btn = await vi.waitFor(() => {
+      const b = container.querySelector<HTMLButtonElement>(".toolbar__refresh");
+      if (!b) throw new Error("no refresh button");
+      return b;
+    });
+
+    btn.click();
+    // force=true is the whole point: without it the backend keeps serving the
+    // report it scanned when the window opened.
+    await vi.waitFor(() => expect(getUsage).toHaveBeenLastCalledWith("com", false, true));
   });
 });

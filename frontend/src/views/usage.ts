@@ -37,6 +37,7 @@ let preset: Preset = "30d";
 let custom: Range = { since: "", until: "" };
 let source = "";
 let rangeCtl: DateRangeHandles | null = null;
+let refreshBtn: HTMLButtonElement | null = null;
 
 const billable = (s: UsageStats) => s.inputTokens + s.outputTokens + s.cacheWrite;
 
@@ -95,7 +96,7 @@ async function load(container: HTMLElement, body: HTMLElement): Promise<void> {
   const label = el("span", "field__label");
   label.textContent = "Khoảng thời gian";
   rangeField.append(label, rangeCtl.el);
-  toolbar.append(rangeField);
+  toolbar.append(rangeField, refreshButton(body));
   body.replaceChildren(toolbar);
 
   await fetchSource(body);
@@ -133,13 +134,30 @@ function sourceField(sources: SourceView[], body: HTMLElement): HTMLElement {
   return field;
 }
 
-async function fetchSource(body: HTMLElement): Promise<void> {
+/**
+ * Rescans the source on demand.
+ *
+ * The backend cache expires on its own, but a window left open still shows the
+ * report it last scanned until something asks for another one. This is that ask.
+ */
+function refreshButton(body: HTMLElement): HTMLElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn btn--ghost toolbar__refresh";
+  b.textContent = "Làm mới";
+  b.addEventListener("click", () => void fetchSource(body, true));
+  refreshBtn = b;
+  return b;
+}
+
+async function fetchSource(body: HTMLElement, force = false): Promise<void> {
   const seq = ++requestSeq;
   const asked = source;
   report = null;
+  if (refreshBtn) refreshBtn.disabled = true;
   paint(body, "Đang quét…");
   try {
-    const got = await getUsage(asked, false, false);
+    const got = await getUsage(asked, false, force);
     // A scan that finishes after the user moved on must not paint. Without this
     // the slower of two sources wins whichever order they return in.
     if (seq !== requestSeq) return;
@@ -148,6 +166,8 @@ async function fetchSource(body: HTMLElement): Promise<void> {
   } catch (err) {
     if (seq !== requestSeq) return;
     paint(body, undefined, err);
+  } finally {
+    if (seq === requestSeq && refreshBtn) refreshBtn.disabled = false;
   }
 }
 

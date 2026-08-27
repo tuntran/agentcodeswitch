@@ -482,6 +482,11 @@ body {
   z-index: 5;
 }
 
+/* Pushed to the far edge: it acts on the whole toolbar, not on the field beside it. */
+.toolbar__refresh {
+  margin-left: auto;
+}
+
 .field {
   display: flex;
   flex-direction: column;

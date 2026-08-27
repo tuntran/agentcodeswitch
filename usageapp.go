@@ -2,6 +2,7 @@ package main
 
 import (
 	"sync"
+	"time"
 
 	"github.com/tuntran/agentcodeswitch/internal/usage"
 )
@@ -23,7 +24,13 @@ type SourceView struct {
 	Exists  bool `json:"exists"`
 }
 
-// usageCache holds the last report per source for the life of the window.
+// usageCacheTTL bounds how stale a cached report may be.
+//
+// Without it a window left open overnight keeps answering with the day it was
+// started on, and "Hôm nay" reports an empty day that has hours of traffic in it.
+const usageCacheTTL = time.Minute
+
+// usageCache holds the last report per source, for usageCacheTTL.
 //
 // A cold scan of the largest corpus measured is under two seconds, so there is no
 // cache on disk -- an earlier design had one and it could not subtract duplicates
@@ -32,24 +39,34 @@ type SourceView struct {
 type usageCache struct {
 	mu sync.Mutex
 	// keyed by source name plus the options that change the answer
-	reports map[string]usage.Report
+	reports map[string]cachedReport
+	// now is a field so the test can move time without sleeping.
+	now func() time.Time
+}
+
+type cachedReport struct {
+	report usage.Report
+	at     time.Time
 }
 
 func newUsageCache() *usageCache {
-	return &usageCache{reports: map[string]usage.Report{}}
+	return &usageCache{reports: map[string]cachedReport{}, now: time.Now}
 }
 
 func (c *usageCache) get(key string) (usage.Report, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	r, ok := c.reports[key]
-	return r, ok
+	e, ok := c.reports[key]
+	if !ok || c.now().Sub(e.at) >= usageCacheTTL {
+		return usage.Report{}, false
+	}
+	return e.report, true
 }
 
 func (c *usageCache) put(key string, r usage.Report) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.reports[key] = r
+	c.reports[key] = cachedReport{report: r, at: c.now()}
 }
 
 // ListUsageSources returns every source the Usage tab can show.
